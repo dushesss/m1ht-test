@@ -1,12 +1,46 @@
-version: "3.8"
-
 services:
   web:
     build: .
-    container_name: sf28-web
-    working_dir: /var/www/html/
+    container_name: m1ht-web
+    working_dir: /var/www/html
     ports:
-      - "8000:8000"
+      - "${WEB_HTTP_PORT:-8000}:8090"
     volumes:
       - ./:/var/www/html
-    command: php app/console server:run 0.0.0.0:8000
+    depends_on:
+      - db
+      - redis
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      APP_DEBUG: ${APP_DEBUG:-1}
+      DATABASE_URL: "pgsql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      REDIS_DSN: "redis://redis:6379"
+    command: php app/console server:run 0.0.0.0:8090
+
+  db:
+    image: postgres:13-alpine
+    container_name: m1ht-db
+    restart: always
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: m1ht-redis
+    restart: always
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
